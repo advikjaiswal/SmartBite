@@ -1,0 +1,428 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Scan, Utensils, Activity, Plus, Trash2, Check, Flame, Wallet, ArrowRight, X } from 'lucide-react';
+
+// --- DATA SOURCE (PRESET) ---
+const MENU_DATA = [
+  { id: 1, item: "Coffee / Tea", price: 15, calories: 75, health: 5, satiety: 2, type: "Beverage" },
+  { id: 2, item: "Boost / Horlicks", price: 25, calories: 135, health: 6, satiety: 4, type: "Beverage" },
+  { id: 3, item: "Badam Milk", price: 30, calories: 180, health: 5, satiety: 5, type: "Beverage" },
+  { id: 4, item: "Idly (2) / Vada (1)", price: 40, calories: 320, health: 6, satiety: 7, type: "Breakfast" },
+  { id: 5, item: "Rava Idly (2)", price: 35, calories: 280, health: 7, satiety: 6, type: "Breakfast" },
+  { id: 6, item: "Mallige / Thatte Idly", price: 30, calories: 200, health: 8, satiety: 6, type: "Breakfast" },
+  { id: 7, item: "South Indian Meals", price: 70, calories: 725, health: 7, satiety: 10, type: "Lunch" },
+  { id: 8, item: "Rice Bath", price: 40, calories: 350, health: 5, satiety: 7, type: "Lunch" },
+  { id: 9, item: "Curd Rice", price: 35, calories: 300, health: 8, satiety: 6, type: "Lunch" },
+  { id: 10, item: "Masala Dose", price: 50, calories: 450, health: 4, satiety: 7, type: "Breakfast" },
+  { id: 11, item: "Khali / Ragi Dose", price: 40, calories: 275, health: 9, satiety: 7, type: "Breakfast" },
+  { id: 12, item: "Open Dose", price: 55, calories: 500, health: 3, satiety: 8, type: "Breakfast" },
+  { id: 13, item: "Curd Vada (2)", price: 45, calories: 350, health: 5, satiety: 7, type: "Snack" },
+  { id: 14, item: "Fruit Juice", price: 35, calories: 120, health: 7, satiety: 3, type: "Beverage" },
+  { id: 15, item: "South Chats", price: 35, calories: 250, health: 3, satiety: 4, type: "Snack" },
+  { id: 16, item: "Bajji / Pakoda", price: 25, calories: 300, health: 2, satiety: 4, type: "Snack" },
+  { id: 17, item: "Ven Pongal", price: 40, calories: 320, health: 7, satiety: 8, type: "Breakfast" },
+  { id: 18, item: "Poha (Avalakki)", price: 30, calories: 250, health: 8, satiety: 5, type: "Breakfast" },
+  { id: 19, item: "Set Dosa (3 pcs)", price: 45, calories: 350, health: 6, satiety: 7, type: "Breakfast" },
+  { id: 20, item: "Vegetable Pulav", price: 50, calories: 400, health: 7, satiety: 8, type: "Dinner" },
+  { id: 21, item: "Chapati + Kurma", price: 45, calories: 350, health: 8, satiety: 8, type: "Dinner" },
+  { id: 22, item: "Lemon Rice", price: 35, calories: 350, health: 6, satiety: 6, type: "Dinner" },
+  { id: 23, item: "Ragi Mudde + Saaru", price: 50, calories: 450, health: 10, satiety: 10, type: "Dinner" },
+];
+
+const App = () => {
+  const [activePage, setActivePage] = useState('scanner'); // scanner, menu, tracker
+  const [cart, setCart] = useState([]);
+  const [showToast, setShowToast] = useState(false);
+
+  // Add to Cart
+  const addToCart = (item) => {
+    setCart(prev => [...prev, { ...item, logId: Date.now() + Math.random() }]);
+    
+    // Quick toast animation
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 1500);
+  };
+
+  // Remove from Cart
+  const removeFromCart = (logId) => {
+    setCart(prev => prev.filter(item => item.logId !== logId));
+  };
+
+  return (
+    <div className="bg-gray-100 min-h-screen font-sans text-gray-800 relative pb-20 max-w-md mx-auto shadow-2xl overflow-hidden border-x border-gray-200">
+      
+      {/* --- PAGE CONTENT --- */}
+      <div className="h-full">
+        {activePage === 'scanner' && <ScannerView onScanComplete={() => setActivePage('menu')} />}
+        {activePage === 'menu' && <MenuView items={MENU_DATA} onAdd={addToCart} />}
+        {activePage === 'tracker' && <TrackerView cart={cart} onRemove={removeFromCart} />}
+      </div>
+
+      {/* --- BOTTOM NAVIGATION (Hidden on Scanner) --- */}
+      {activePage !== 'scanner' && (
+        <div className="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 flex justify-around py-3 z-50 shadow-lg pb-safe">
+          <NavBtn 
+            icon={Scan} 
+            label="Scan" 
+            active={false} 
+            onClick={() => setActivePage('scanner')} 
+          />
+          <NavBtn 
+            icon={Utensils} 
+            label="Menu" 
+            active={activePage === 'menu'} 
+            onClick={() => setActivePage('menu')} 
+          />
+          <NavBtn 
+            icon={Activity} 
+            label="Tracker" 
+            active={activePage === 'tracker'} 
+            onClick={() => setActivePage('tracker')} 
+            badge={cart.length}
+          />
+        </div>
+      )}
+
+      {/* --- TOAST NOTIFICATION --- */}
+      {showToast && (
+        <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-2 rounded-full shadow-lg z-50 flex items-center gap-2 animate-bounce-short">
+          <Check size={16} className="text-green-400" />
+          <span className="text-sm font-medium">Added to Tracker</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- COMPONENTS ---
+
+const NavBtn = ({ icon: Icon, label, active, onClick, badge }) => (
+  <button 
+    onClick={onClick} 
+    className={`flex flex-col items-center space-y-1 relative w-16 transition-all ${active ? 'text-blue-700 scale-105' : 'text-gray-400 hover:text-gray-600'}`}
+  >
+    <div className="relative">
+      <Icon size={24} strokeWidth={active ? 2.5 : 2} />
+      {badge > 0 && (
+        <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
+          {badge}
+        </span>
+      )}
+    </div>
+    <span className="text-[10px] font-medium">{label}</span>
+  </button>
+);
+
+// 1. SCANNER VIEW (Simulated)
+const ScannerView = ({ onScanComplete }) => {
+  const [scanning, setScanning] = useState(false);
+
+  const startScan = () => {
+    setScanning(true);
+    // Simulate scan duration then finish
+    setTimeout(() => {
+      onScanComplete();
+    }, 2500); 
+  };
+
+  return (
+    <div className="h-screen bg-gray-900 flex flex-col items-center justify-center relative overflow-hidden">
+      {/* Fake Camera Feed Background */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/60 z-10 pointer-events-none"></div>
+      
+      {/* Header */}
+      <div className="absolute top-12 z-20 text-center w-full">
+        <h1 className="text-white text-2xl font-bold tracking-tight">SmartBite</h1>
+        <p className="text-white/60 text-sm mt-1">Scan Canteen QR to View Menu</p>
+      </div>
+
+      {/* Scanner Frame */}
+      <div className="relative z-10">
+        <div className="w-72 h-72 border-2 border-white/30 rounded-3xl relative overflow-hidden bg-black/20 backdrop-blur-sm">
+          {/* Corner Markers */}
+          <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-blue-500 rounded-tl-xl"></div>
+          <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-blue-500 rounded-tr-xl"></div>
+          <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-blue-500 rounded-bl-xl"></div>
+          <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-blue-500 rounded-br-xl"></div>
+          
+          {/* Fake QR Code */}
+          <div className="w-full h-full flex items-center justify-center p-8 opacity-80">
+             <svg viewBox="0 0 100 100" fill="currentColor" className="text-white w-full h-full">
+               <path d="M10 10h30v30h-30z M60 10h30v30h-30z M10 60h30v30h-30z M50 50h10v10h-10z M70 70h20v20h-20z M20 20h10v10h-10z M70 20h10v10h-10z M20 70h10v10h-10z" />
+               <rect x="45" y="10" width="10" height="30" />
+               <rect x="10" y="45" width="30" height="10" />
+               <rect x="60" y="50" width="10" height="10" />
+               <rect x="80" y="50" width="10" height="10" />
+               <rect x="50" y="80" width="10" height="10" />
+             </svg>
+          </div>
+
+          {/* Scanning Laser */}
+          {scanning && (
+            <div className="absolute top-0 left-0 w-full h-1 bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.8)] animate-scan"></div>
+          )}
+        </div>
+      </div>
+
+      {/* Action Button */}
+      <div className="mt-12 z-20">
+        <button 
+          onClick={startScan}
+          disabled={scanning}
+          className={`
+            group relative px-8 py-4 rounded-full font-bold text-lg shadow-xl transition-all
+            ${scanning ? 'bg-green-500 text-white cursor-default' : 'bg-blue-600 text-white hover:bg-blue-500 active:scale-95'}
+          `}
+        >
+          {scanning ? (
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 bg-white rounded-full animate-ping"/> 
+              Scanning...
+            </span>
+          ) : (
+            <span className="flex items-center gap-2">
+              <Scan size={20} /> Tap to Scan
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Success Message (Overlay) */}
+      {scanning && (
+        <div className="absolute inset-0 bg-black/80 z-30 flex flex-col items-center justify-center text-white animate-fade-in-delayed">
+           <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mb-4 shadow-lg shadow-green-500/50">
+             <Check size={32} strokeWidth={3} />
+           </div>
+           <h2 className="text-xl font-bold">Menu Unlocked!</h2>
+           <p className="text-white/60 text-sm mt-2">Redirecting to menu...</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// 2. MENU VIEW
+const MenuView = ({ items, onAdd }) => {
+  const [filterMode, setFilterMode] = useState('all'); // all, cheat, filling, healthy
+
+  // Memoize filtered items to prevent lag
+  const displayedItems = useMemo(() => {
+    let result = [...items];
+    switch(filterMode) {
+      case 'cheat': // High Satiety
+        return result.sort((a,b) => b.satiety - a.satiety).slice(0, 8);
+      case 'filling': // Cheap & Filling
+        return result.filter(i => i.price <= 40 && i.satiety >= 6).sort((a,b) => b.satiety - a.satiety);
+      case 'healthy': // High Health
+        return result.sort((a,b) => b.health - a.health).slice(0, 8);
+      default: // All items
+        return result;
+    }
+  }, [items, filterMode]);
+
+  return (
+    <div className="flex flex-col h-full bg-gray-50">
+      {/* Header */}
+      <div className="bg-white px-5 py-4 shadow-sm border-b border-gray-200 sticky top-0 z-20">
+        <div className="flex justify-between items-center mb-4">
+           <div>
+             <h1 className="text-xl font-extrabold text-blue-900">BIT Canteen</h1>
+             <p className="text-xs text-gray-500">Live Menu • Open now</p>
+           </div>
+           <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-xs">
+             BIT
+           </div>
+        </div>
+
+        {/* Smart Filters */}
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <FilterPill label="All Items" active={filterMode === 'all'} onClick={() => setFilterMode('all')} />
+          <FilterPill label="💪 Healthy" active={filterMode === 'healthy'} onClick={() => setFilterMode('healthy')} color="green" />
+          <FilterPill label="🍔 Cheat Day" active={filterMode === 'cheat'} onClick={() => setFilterMode('cheat')} color="orange" />
+          <FilterPill label="💰 Budget Fillers" active={filterMode === 'filling'} onClick={() => setFilterMode('filling')} color="blue" />
+        </div>
+      </div>
+
+      {/* Menu List */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-3 pb-24">
+        {displayedItems.map(item => (
+          <MenuCard key={item.id} item={item} onAdd={onAdd} />
+        ))}
+        <div className="h-10"></div> {/* Spacer */}
+      </div>
+    </div>
+  );
+};
+
+const FilterPill = ({ label, active, onClick, color = 'gray' }) => {
+  const activeClasses = {
+    gray: 'bg-gray-800 text-white border-gray-800',
+    green: 'bg-green-600 text-white border-green-600',
+    orange: 'bg-orange-500 text-white border-orange-500',
+    blue: 'bg-blue-600 text-white border-blue-600'
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all ${active ? activeClasses[color] : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+    >
+      {label}
+    </button>
+  );
+};
+
+const MenuCard = ({ item, onAdd }) => {
+  const [added, setAdded] = useState(false);
+
+  const handleAdd = () => {
+    onAdd(item);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1000);
+  };
+
+  // Color logic for badges
+  const healthColor = item.health >= 8 ? 'text-green-700 bg-green-50' : item.health >= 5 ? 'text-yellow-700 bg-yellow-50' : 'text-red-700 bg-red-50';
+  const satietyColor = item.satiety >= 8 ? 'text-purple-700 bg-purple-50' : 'text-blue-700 bg-blue-50';
+
+  return (
+    <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-3">
+      {/* Top Row: Name & Price */}
+      <div className="flex justify-between items-start">
+        <h3 className="font-bold text-gray-800 text-lg leading-tight">{item.item}</h3>
+        <span className="font-bold text-gray-900 bg-gray-100 px-2 py-1 rounded-lg">₹{item.price}</span>
+      </div>
+
+      {/* Info Grid */}
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className={`rounded-lg py-1 px-2 border border-black/5 ${healthColor}`}>
+          <div className="text-[10px] font-bold uppercase opacity-60">Health</div>
+          <div className="text-sm font-black">{item.health}/10</div>
+        </div>
+        <div className={`rounded-lg py-1 px-2 border border-black/5 ${satietyColor}`}>
+          <div className="text-[10px] font-bold uppercase opacity-60">Satiety</div>
+          <div className="text-sm font-black">{item.satiety}/10</div>
+        </div>
+        <div className="rounded-lg py-1 px-2 border border-black/5 bg-gray-50 text-gray-600">
+           <div className="text-[10px] font-bold uppercase opacity-60">Energy</div>
+           <div className="text-sm font-bold">{item.calories}</div>
+        </div>
+      </div>
+
+      {/* Action Button */}
+      <button 
+        onClick={handleAdd}
+        disabled={added}
+        className={`w-full py-2.5 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2
+          ${added ? 'bg-green-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'}
+        `}
+      >
+        {added ? (
+          <> <Check size={16} /> Added </>
+        ) : (
+          <> <Plus size={16} /> Add to Tracker </>
+        )}
+      </button>
+    </div>
+  );
+};
+
+// 3. TRACKER VIEW
+const TrackerView = ({ cart, onRemove }) => {
+  const CALORIE_BUDGET = 2000;
+  
+  const totalCalories = cart.reduce((acc, item) => acc + item.calories, 0);
+  const totalSpent = cart.reduce((acc, item) => acc + item.price, 0);
+  const percent = Math.min((totalCalories / CALORIE_BUDGET) * 100, 100);
+  const isOver = totalCalories > CALORIE_BUDGET;
+
+  return (
+    <div className="flex flex-col h-full bg-gray-50">
+       <div className="bg-white p-6 shadow-sm border-b border-gray-200 sticky top-0 z-10">
+        <h1 className="text-2xl font-extrabold text-gray-800">Your Tracker</h1>
+        <p className="text-gray-500 text-sm">Today's Nutrition Summary</p>
+      </div>
+
+      <div className="p-4 overflow-y-auto flex-1 pb-24 space-y-6">
+        
+        {/* BIG STATS CARD */}
+        <div className="bg-white rounded-3xl p-6 shadow-md border border-blue-100 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full -mr-10 -mt-10 z-0"></div>
+          
+          <div className="relative z-10 flex flex-col items-center">
+            {/* Progress Bar Label */}
+            <div className="w-full flex justify-between text-sm font-bold text-gray-400 mb-2">
+              <span>0 kcal</span>
+              <span>{CALORIE_BUDGET} kcal</span>
+            </div>
+            
+            {/* Bar */}
+            <div className="w-full h-6 bg-gray-100 rounded-full overflow-hidden mb-4">
+              <div 
+                className={`h-full transition-all duration-500 ease-out ${isOver ? 'bg-red-500' : 'bg-gradient-to-r from-blue-400 to-blue-600'}`}
+                style={{ width: `${percent}%` }}
+              ></div>
+            </div>
+
+            <div className="flex justify-between w-full mt-2">
+              <div className="text-center">
+                 <div className="text-xs text-gray-400 font-bold uppercase">Calories</div>
+                 <div className={`text-2xl font-black ${isOver ? 'text-red-500' : 'text-blue-600'}`}>
+                   {totalCalories}
+                 </div>
+              </div>
+              <div className="h-10 w-px bg-gray-200 mx-4"></div>
+              <div className="text-center">
+                 <div className="text-xs text-gray-400 font-bold uppercase">Spent</div>
+                 <div className="text-2xl font-black text-gray-800">₹{totalSpent}</div>
+              </div>
+            </div>
+
+            {isOver && (
+              <div className="mt-4 bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                <Activity size={12} /> Budget Exceeded!
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* LOG LIST */}
+        <div>
+          <h3 className="font-bold text-gray-800 mb-3 ml-1">Today's Meals</h3>
+          
+          {cart.length === 0 ? (
+            <div className="text-center py-12 bg-white rounded-2xl border-2 border-dashed border-gray-200 opacity-60">
+               <Utensils className="mx-auto mb-2 text-gray-400" />
+               <p className="text-sm font-medium text-gray-500">Your plate is empty</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {cart.map((item) => (
+                <div key={item.logId} className="bg-white p-3 rounded-2xl border border-gray-100 flex justify-between items-center shadow-sm animate-fade-in-up">
+                   <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-xl">
+                        {item.type === 'Beverage' ? '☕' : item.type === 'Lunch' ? '🍛' : '🥐'}
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-800 text-sm">{item.item}</div>
+                        <div className="text-xs text-gray-400 font-medium">{item.calories} kcal • ₹{item.price}</div>
+                      </div>
+                   </div>
+                   <button 
+                    onClick={() => onRemove(item.logId)}
+                    className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                   >
+                     <X size={16} />
+                   </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
+
+
