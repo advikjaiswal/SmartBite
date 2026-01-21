@@ -1,6 +1,3 @@
-
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,69 +11,49 @@
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <!-- Babel for JSX -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <!-- Lucide Icons (Script version for globals) -->
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    
     <style>
-        /* Custom Animations */
         @keyframes scan-laser {
             0% { top: 0; box-shadow: 0 0 15px rgba(239, 68, 68, 0.8); }
             50% { top: 100%; box-shadow: 0 0 15px rgba(239, 68, 68, 0.8); }
             100% { top: 0; box-shadow: 0 0 15px rgba(239, 68, 68, 0.8); }
         }
-        .animate-scan {
-            animation: scan-laser 2s linear infinite;
-        }
+        .animate-scan { animation: scan-laser 2s linear infinite; }
+        
         @keyframes fade-in-up {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        .animate-fade-in-up {
-            animation: fade-in-up 0.3s ease-out forwards;
-        }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-        .pb-safe {
-            padding-bottom: env(safe-area-inset-bottom);
-        }
+        .animate-fade-in-up { animation: fade-in-up 0.3s ease-out forwards; }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-800 antialiased h-screen overflow-hidden">
+<body class="bg-gray-100 text-gray-800 antialiased h-screen overflow-hidden font-sans">
     <div id="root" class="h-full"></div>
 
     <script type="text/babel">
-        const { useState, useEffect, useMemo } = React;
+        const { useState, useEffect, useMemo, useRef } = React;
 
-        // --- ICON COMPONENT HELPER ---
-        // Since we are using CDN, we map Lucide global icons to React components
-        const Icon = ({ name, size = 24, className, strokeWidth = 2 }) => {
-            const iconRef = React.useRef(null);
-            
-            React.useEffect(() => {
+        // --- ICON HELPER ---
+        const Icon = ({ name, size = 24, className, strokeWidth = 2, onClick }) => {
+            const iconRef = useRef(null);
+            useEffect(() => {
                 if (window.lucide) {
                     window.lucide.createIcons({
                         root: iconRef.current,
                         name: name,
-                        attrs: {
-                            width: size,
-                            height: size,
-                            class: className,
-                            'stroke-width': strokeWidth,
-                            stroke: 'currentColor'
-                        }
+                        attrs: { width: size, height: size, class: className, 'stroke-width': strokeWidth, stroke: 'currentColor' }
                     });
                 }
             }, [name, size, className, strokeWidth]);
-
-            return <i ref={iconRef} className={className} />;
+            return <i ref={iconRef} className={className} onClick={onClick} />;
         };
 
-        // --- DATA ---
+        // --- MENU DATA ---
         const MENU_DATA = [
             { id: 1, item: "Coffee / Tea", price: 15, calories: 75, health: 5, satiety: 2, type: "Beverage" },
             { id: 2, item: "Boost / Horlicks", price: 25, calories: 135, health: 6, satiety: 4, type: "Beverage" },
@@ -106,14 +83,14 @@
         // --- COMPONENTS ---
 
         const NavBtn = ({ iconName, label, active, onClick, badge }) => (
-            <button 
-                onClick={onClick} 
+            <button
+                onClick={onClick}
                 className={`flex flex-col items-center space-y-1 relative w-16 transition-all duration-200 ${active ? 'text-blue-700 scale-110' : 'text-gray-400 hover:text-gray-600'}`}
             >
                 <div className="relative">
                     <Icon name={iconName} size={24} strokeWidth={active ? 2.5 : 2} />
                     {badge > 0 && (
-                        <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full shadow-sm">
+                        <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold min-w-[16px] h-4 flex items-center justify-center rounded-full shadow-sm px-1">
                             {badge}
                         </span>
                     )}
@@ -127,15 +104,12 @@
 
             const startScan = () => {
                 setScanning(true);
-                setTimeout(() => {
-                    onScanComplete();
-                }, 2500); 
+                setTimeout(() => onScanComplete(), 2000);
             };
 
             return (
                 <div className="h-full bg-gray-900 flex flex-col items-center justify-center relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/60 z-10 pointer-events-none"></div>
-                    
                     <div className="absolute top-12 z-20 text-center w-full animate-fade-in-up">
                         <h1 className="text-white text-3xl font-bold tracking-tight">SmartBite</h1>
                         <p className="text-white/60 text-sm mt-1">Scan Canteen QR to View Menu</p>
@@ -147,74 +121,23 @@
                             <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-blue-500 rounded-tr-xl"></div>
                             <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-blue-500 rounded-bl-xl"></div>
                             <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-blue-500 rounded-br-xl"></div>
-                            
                             <div className="w-full h-full flex items-center justify-center p-8 opacity-80">
-                                <svg viewBox="0 0 100 100" fill="currentColor" className="text-white w-full h-full">
-                                    <path d="M10 10h30v30h-30z M60 10h30v30h-30z M10 60h30v30h-30z M50 50h10v10h-10z M70 70h20v20h-20z M20 20h10v10h-10z M70 20h10v10h-10z M20 70h10v10h-10z" />
-                                    <rect x="45" y="10" width="10" height="30" />
-                                    <rect x="10" y="45" width="30" height="10" />
-                                    <rect x="60" y="50" width="10" height="10" />
-                                    <rect x="80" y="50" width="10" height="10" />
-                                    <rect x="50" y="80" width="10" height="10" />
-                                </svg>
+                                <Icon name="qr-code" size={120} className="text-white" />
                             </div>
-
-                            {scanning && (
-                                <div className="absolute top-0 left-0 w-full h-1 bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.8)] animate-scan"></div>
-                            )}
+                            {scanning && <div className="absolute top-0 left-0 w-full h-1 bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.8)] animate-scan"></div>}
                         </div>
                     </div>
 
                     <div className="mt-12 z-20">
-                        <button 
-                            onClick={startScan}
-                            disabled={scanning}
-                            className={`
-                                group relative px-8 py-4 rounded-full font-bold text-lg shadow-xl transition-all duration-300
-                                ${scanning ? 'bg-green-500 text-white cursor-default scale-100' : 'bg-blue-600 text-white hover:bg-blue-500 active:scale-95'}
-                            `}
-                        >
+                        <button onClick={startScan} disabled={scanning} className={`group relative px-8 py-4 rounded-full font-bold text-lg shadow-xl transition-all duration-300 ${scanning ? 'bg-green-500 text-white cursor-default scale-100' : 'bg-blue-600 text-white hover:bg-blue-500 active:scale-95'}`}>
                             {scanning ? (
-                                <span className="flex items-center gap-2">
-                                    <span className="w-2 h-2 bg-white rounded-full animate-ping"/> 
-                                    Scanning...
-                                </span>
+                                <span className="flex items-center gap-2"><span className="w-2 h-2 bg-white rounded-full animate-ping"/> Scanning...</span>
                             ) : (
-                                <span className="flex items-center gap-2">
-                                    <Icon name="scan" size={20} /> Tap to Scan
-                                </span>
+                                <span className="flex items-center gap-2"><Icon name="scan" size={20} /> Tap to Scan</span>
                             )}
                         </button>
                     </div>
-
-                    {scanning && (
-                        <div className="absolute inset-0 bg-black/80 z-30 flex flex-col items-center justify-center text-white animate-fade-in-up">
-                           <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mb-6 shadow-2xl shadow-green-500/50">
-                             <Icon name="check" size={40} strokeWidth={3} />
-                           </div>
-                           <h2 className="text-2xl font-bold">Menu Unlocked!</h2>
-                           <p className="text-white/60 text-base mt-2">Redirecting to menu...</p>
-                        </div>
-                    )}
                 </div>
-            );
-        };
-
-        const FilterPill = ({ label, active, onClick, color = 'gray' }) => {
-            const activeClasses = {
-                gray: 'bg-gray-800 text-white border-gray-800',
-                green: 'bg-green-600 text-white border-green-600',
-                orange: 'bg-orange-500 text-white border-orange-500',
-                blue: 'bg-blue-600 text-white border-blue-600'
-            };
-
-            return (
-                <button
-                    onClick={onClick}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all duration-200 ${active ? activeClasses[color] : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
-                >
-                    {label}
-                </button>
             );
         };
 
@@ -247,23 +170,13 @@
                             <div className="text-sm font-black">{item.satiety}/10</div>
                         </div>
                         <div className="rounded-lg py-1 px-1 border border-gray-100 bg-gray-50 text-gray-600">
-                           <div className="text-[10px] font-bold uppercase opacity-60">Energy</div>
-                           <div className="text-sm font-bold">{item.calories}</div>
+                            <div className="text-[10px] font-bold uppercase opacity-60">Energy</div>
+                            <div className="text-sm font-bold">{item.calories}</div>
                         </div>
                     </div>
 
-                    <button 
-                        onClick={handleAdd}
-                        disabled={added}
-                        className={`w-full py-3 rounded-xl font-bold text-sm transition-all duration-200 flex items-center justify-center gap-2
-                            ${added ? 'bg-green-600 text-white shadow-inner' : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95 shadow-md shadow-blue-200'}
-                        `}
-                    >
-                        {added ? (
-                            <> <Icon name="check" size={18} /> Added </>
-                        ) : (
-                            <> <Icon name="plus" size={18} /> Add to Tracker </>
-                        )}
+                    <button onClick={handleAdd} disabled={added} className={`w-full py-3 rounded-xl font-bold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${added ? 'bg-green-600 text-white shadow-inner' : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95 shadow-md shadow-blue-200'}`}>
+                        {added ? (<><Icon name="check" size={18} /> Added</>) : (<><Icon name="plus" size={18} /> Add to Tracker</>)}
                     </button>
                 </div>
             );
@@ -290,108 +203,165 @@
                                 <h1 className="text-2xl font-extrabold text-blue-900 tracking-tight">BIT Canteen</h1>
                                 <p className="text-xs text-gray-500 font-medium">Smart Menu • Open now</p>
                             </div>
-                            <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-700 font-black text-xs border border-blue-100">
-                                BIT
-                            </div>
+                            <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-700 font-black text-xs border border-blue-100">BIT</div>
                         </div>
-
                         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                            <FilterPill label="All Items" active={filterMode === 'all'} onClick={() => setFilterMode('all')} />
-                            <FilterPill label="💪 Healthy" active={filterMode === 'healthy'} onClick={() => setFilterMode('healthy')} color="green" />
-                            <FilterPill label="🍔 Cheat Day" active={filterMode === 'cheat'} onClick={() => setFilterMode('cheat')} color="orange" />
-                            <FilterPill label="💰 Budget Fillers" active={filterMode === 'filling'} onClick={() => setFilterMode('filling')} color="blue" />
+                            {['all','healthy','cheat','filling'].map(mode => (
+                                <button key={mode} onClick={() => setFilterMode(mode)} className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap border transition-all duration-200 ${filterMode === mode ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}>
+                                    {mode === 'all' ? 'All Items' : mode === 'healthy' ? '💪 Healthy' : mode === 'cheat' ? '🍔 Cheat Day' : '💰 Budget Fillers'}
+                                </button>
+                            ))}
                         </div>
                     </div>
-
                     <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-32">
-                        {displayedItems.map(item => (
-                            <MenuCard key={item.id} item={item} onAdd={onAdd} />
-                        ))}
+                        {displayedItems.map(item => <MenuCard key={item.id} item={item} onAdd={onAdd} />)}
                     </div>
                 </div>
             );
         };
 
-        const TrackerView = ({ cart, onRemove }) => {
-            const CALORIE_BUDGET = 2000;
+        const TrackerView = ({ cart, onRemove, calorieBudget, setCalorieBudget }) => {
+            const [isEditingBudget, setIsEditingBudget] = useState(false);
+            const [tempBudget, setTempBudget] = useState(calorieBudget);
+
             const totalCalories = cart.reduce((acc, item) => acc + item.calories, 0);
             const totalSpent = cart.reduce((acc, item) => acc + item.price, 0);
-            const percent = Math.min((totalCalories / CALORIE_BUDGET) * 100, 100);
-            const isOver = totalCalories > CALORIE_BUDGET;
+            const totalHealthScore = cart.reduce((acc, item) => acc + item.health, 0);
+            
+            const percentUsed = calorieBudget > 0 ? (totalCalories / calorieBudget) * 100 : 0;
+            const displayPercent = Math.round(percentUsed);
+            const isOver = totalCalories > calorieBudget;
+
+            const handleBudgetSave = () => {
+                const val = parseInt(tempBudget);
+                if (!isNaN(val) && val > 0) {
+                    setCalorieBudget(val);
+                    setIsEditingBudget(false);
+                }
+            };
 
             return (
                 <div className="flex flex-col h-full bg-gray-50">
-                    <div className="bg-white p-6 shadow-sm border-b border-gray-200 sticky top-0 z-10">
-                        <h1 className="text-2xl font-extrabold text-gray-800">Your Tracker</h1>
-                        <p className="text-gray-500 text-sm font-medium">Daily Nutrition Summary</p>
+                    {/* HEADER */}
+                    <div className="bg-white p-6 shadow-sm border-b border-gray-200 sticky top-0 z-30">
+                        <h1 className="text-2xl font-extrabold text-gray-800 tracking-tight">Your Tracker</h1>
+                        <p className="text-gray-500 text-sm font-medium">Monitoring your habits & health</p>
                     </div>
 
-                    <div className="p-4 overflow-y-auto flex-1 pb-32 space-y-6">
-                        <div className="bg-white rounded-3xl p-6 shadow-lg shadow-blue-500/10 border border-blue-100 relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full -mr-10 -mt-10 z-0 opacity-50"></div>
-                            
-                            <div className="relative z-10 flex flex-col items-center">
-                                <div className="w-full flex justify-between text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">
-                                    <span>Consumed</span>
-                                    <span>Limit: {CALORIE_BUDGET}</span>
-                                </div>
-                                
-                                <div className="w-full h-8 bg-gray-100 rounded-full overflow-hidden mb-6 border border-gray-200">
-                                    <div 
-                                        className={`h-full transition-all duration-700 ease-out ${isOver ? 'bg-red-500' : 'bg-gradient-to-r from-blue-400 to-blue-600'}`}
-                                        style={{ width: `${percent}%` }}
-                                    ></div>
+                    <div className="flex-1 overflow-y-auto p-4 space-y-6 pb-32 no-scrollbar">
+                        {/* CALORIE PROGRESS CARD */}
+                        <div className="bg-white rounded-3xl p-6 shadow-xl shadow-gray-200/50 border border-gray-100 relative overflow-hidden">
+                            <div className="relative z-10">
+                                <div className="flex justify-between items-center mb-4">
+                                    <div className="flex items-center gap-2">
+                                        <div className={`p-2 rounded-xl ${isOver ? 'bg-red-50 text-red-500' : 'bg-blue-50 text-blue-600'}`}>
+                                            <Icon name="flame" size={20} />
+                                        </div>
+                                        <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Daily Calories</span>
+                                    </div>
+                                    
+                                    {isEditingBudget ? (
+                                        <div className="flex items-center gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200">
+                                            <input 
+                                                autoFocus
+                                                type="number" 
+                                                value={tempBudget} 
+                                                onChange={(e) => setTempBudget(e.target.value)} 
+                                                className="w-16 bg-transparent text-sm font-bold text-center outline-none" 
+                                            />
+                                            <button onClick={handleBudgetSave} className="bg-blue-600 text-white p-1 rounded-md">
+                                                <Icon name="check" size={14} />
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <button onClick={() => { setIsEditingBudget(true); setTempBudget(calorieBudget); }} className="flex items-center gap-1 text-xs text-blue-600 font-bold bg-blue-50 px-2 py-1 rounded-lg hover:bg-blue-100 transition-colors">
+                                            Limit: {calorieBudget} <Icon name="pencil" size={10} />
+                                        </button>
+                                    )}
                                 </div>
 
-                                <div className="flex justify-between w-full">
-                                    <div className="text-center">
-                                        <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Calories</div>
-                                        <div className={`text-3xl font-black ${isOver ? 'text-red-500' : 'text-blue-600'}`}>
-                                            {totalCalories}
-                                        </div>
+                                <div className="flex justify-between items-end mb-3">
+                                    <div>
+                                        <div className={`text-4xl font-black ${isOver ? 'text-red-500' : 'text-blue-900'}`}>{totalCalories}</div>
+                                        <div className="text-[10px] text-gray-400 font-bold uppercase">Consumed Total</div>
                                     </div>
-                                    <div className="h-12 w-px bg-gray-200 mx-4"></div>
-                                    <div className="text-center">
-                                        <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Spent</div>
-                                        <div className="text-3xl font-black text-gray-800">₹{totalSpent}</div>
+                                    <div className="text-right">
+                                        <div className={`text-xl font-bold ${isOver ? 'text-red-600' : 'text-gray-800'}`}>{displayPercent}%</div>
+                                        <div className="text-[10px] text-gray-400 font-bold uppercase">Of Goal</div>
                                     </div>
                                 </div>
-                                
+
+                                {/* PROGRESS BAR */}
+                                <div className="w-full h-4 bg-gray-100 rounded-full overflow-hidden border border-gray-100 shadow-inner">
+                                    <div 
+                                        className={`h-full transition-all duration-1000 ease-out ${isOver ? 'bg-gradient-to-r from-red-500 to-red-600' : 'bg-gradient-to-r from-blue-400 to-blue-600'}`} 
+                                        style={{ width: `${Math.min(percentUsed, 100)}%` }}
+                                    ></div>
+                                </div>
                                 {isOver && (
-                                    <div className="mt-5 w-full bg-red-50 text-red-600 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-red-100 animate-pulse">
-                                        <Icon name="flame" size={14} /> Daily Budget Exceeded!
+                                    <div className="mt-3 flex items-center gap-2 text-[11px] font-bold text-red-500 animate-pulse">
+                                        <Icon name="alert-triangle" size={14} /> You have exceeded your budget!
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        <div>
-                            <h3 className="font-bold text-gray-800 mb-4 ml-1 text-lg">Today's Log</h3>
+                        {/* SECONDARY STATS */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center text-center">
+                                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 shadow-inner">
+                                    <Icon name="wallet" size={24} />
+                                </div>
+                                <div className="text-2xl font-black text-gray-800">₹{totalSpent}</div>
+                                <div className="text-[10px] text-gray-400 font-bold uppercase mt-1">Total Spent</div>
+                            </div>
+                            <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center text-center">
+                                <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3 shadow-inner">
+                                    <Icon name="heart-pulse" size={24} />
+                                </div>
+                                <div className="text-2xl font-black text-gray-800">{totalHealthScore}</div>
+                                <div className="text-[10px] text-gray-400 font-bold uppercase mt-1">Health Points</div>
+                            </div>
+                        </div>
+
+                        {/* RECENT ACTIVITY */}
+                        <div className="space-y-4">
+                            <div className="flex justify-between items-center px-1">
+                                <h3 className="font-bold text-gray-800 text-lg">Meal Log</h3>
+                                <span className="text-[10px] font-bold bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full uppercase tracking-tighter">
+                                    {cart.length} Items
+                                </span>
+                            </div>
                             
                             {cart.length === 0 ? (
-                                <div className="text-center py-16 bg-white rounded-3xl border-2 border-dashed border-gray-200 opacity-60">
-                                    <Icon name="utensils" className="mx-auto mb-3 text-gray-400" size={32} />
-                                    <p className="text-sm font-medium text-gray-500">No items logged yet</p>
-                                    <p className="text-xs text-gray-400 mt-1">Visit the menu to add food</p>
+                                <div className="text-center py-10 bg-white rounded-3xl border-2 border-dashed border-gray-200 opacity-60 flex flex-col items-center">
+                                    <Icon name="utensils" className="mb-2 text-gray-400" size={32} />
+                                    <p className="text-sm font-medium text-gray-500">No items tracked yet</p>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
                                     {cart.map((item) => (
-                                        <div key={item.logId} className="bg-white p-3 rounded-2xl border border-gray-100 flex justify-between items-center shadow-sm animate-fade-in-up">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-xl shadow-inner">
-                                                    {item.type === 'Beverage' ? '☕' : item.type === 'Lunch' ? '🍛' : '🥐'}
+                                        <div key={item.logId} className="bg-white p-4 rounded-2xl border border-gray-100 flex justify-between items-center shadow-sm animate-fade-in-up">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center text-2xl shadow-inner border border-gray-100">
+                                                    {item.type === 'Beverage' ? '☕' : item.type === 'Lunch' ? '🍛' : item.type === 'Breakfast' ? '🥞' : '🍪'}
                                                 </div>
                                                 <div>
-                                                    <div className="font-bold text-gray-800 text-sm">{item.item}</div>
-                                                    <div className="text-xs text-gray-400 font-medium mt-0.5">{item.calories} kcal • ₹{item.price}</div>
+                                                    <div className="font-bold text-gray-800 text-sm leading-none mb-1">{item.item}</div>
+                                                    <div className="flex gap-2 text-[10px] text-gray-400 font-bold uppercase">
+                                                        <span>{item.calories} Cal</span>
+                                                        <span>•</span>
+                                                        <span>₹{item.price}</span>
+                                                        <span>•</span>
+                                                        <span className="text-emerald-600">+{item.health} HP</span>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <button 
-                                                onClick={() => onRemove(item.logId)}
-                                                className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                                                onClick={() => onRemove(item.logId)} 
+                                                className="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-all active:scale-90 border border-gray-100"
                                             >
-                                                <Icon name="x" size={16} />
+                                                <Icon name="trash-2" size={16} />
                                             </button>
                                         </div>
                                     ))}
@@ -403,16 +373,17 @@
             );
         };
 
-        // --- APP SHELL ---
         const App = () => {
             const [activePage, setActivePage] = useState('scanner');
             const [cart, setCart] = useState([]);
+            const [calorieBudget, setCalorieBudget] = useState(2000);
             const [showToast, setShowToast] = useState(false);
 
             const addToCart = (item) => {
-                setCart(prev => [...prev, { ...item, logId: Date.now() + Math.random() }]);
+                const logId = Date.now() + Math.random();
+                setCart(prev => [...prev, { ...item, logId }]);
                 setShowToast(true);
-                setTimeout(() => setShowToast(false), 1500);
+                setTimeout(() => setShowToast(false), 2000);
             };
 
             const removeFromCart = (logId) => {
@@ -424,19 +395,26 @@
                     <div className="flex-1 h-full overflow-hidden">
                         {activePage === 'scanner' && <ScannerView onScanComplete={() => setActivePage('menu')} />}
                         {activePage === 'menu' && <MenuView items={MENU_DATA} onAdd={addToCart} />}
-                        {activePage === 'tracker' && <TrackerView cart={cart} onRemove={removeFromCart} />}
+                        {activePage === 'tracker' && (
+                            <TrackerView 
+                                cart={cart} 
+                                onRemove={removeFromCart} 
+                                calorieBudget={calorieBudget} 
+                                setCalorieBudget={setCalorieBudget} 
+                            />
+                        )}
                     </div>
 
                     {activePage !== 'scanner' && (
-                        <div className="flex-none bg-white border-t border-gray-200 flex justify-around py-2 pb-safe z-50 shadow-[0_-5px_15px_rgba(0,0,0,0.05)]">
+                        <div className="flex-none bg-white border-t border-gray-100 flex justify-around py-3 pb-safe z-50 shadow-[0_-10px_20px_rgba(0,0,0,0.03)]">
                             <NavBtn 
-                                iconName="scan" 
+                                iconName="camera" 
                                 label="Scan" 
                                 active={false} 
                                 onClick={() => setActivePage('scanner')} 
                             />
                             <NavBtn 
-                                iconName="utensils" 
+                                iconName="utensils-crossioned" 
                                 label="Menu" 
                                 active={activePage === 'menu'} 
                                 onClick={() => setActivePage('menu')} 
@@ -446,17 +424,20 @@
                                 label="Tracker" 
                                 active={activePage === 'tracker'} 
                                 onClick={() => setActivePage('tracker')} 
-                                badge={cart.length}
+                                badge={cart.length} 
                             />
                         </div>
                     )}
 
                     {showToast && (
-                        <div className="absolute bottom-24 left-1/2 transform -translate-x-1/2 bg-gray-900/90 backdrop-blur text-white px-6 py-3 rounded-full shadow-xl z-50 flex items-center gap-3 animate-fade-in-up">
-                            <div className="bg-green-500 rounded-full p-0.5">
-                                <Icon name="check" size={12} className="text-white" strokeWidth={3} />
+                        <div className="absolute bottom-28 left-1/2 transform -translate-x-1/2 bg-gray-900/95 backdrop-blur-md text-white px-6 py-4 rounded-3xl shadow-2xl z-[100] flex items-center gap-4 animate-fade-in-up border border-white/10">
+                            <div className="bg-emerald-500 rounded-full p-1 shadow-lg shadow-emerald-500/30">
+                                <Icon name="check" size={14} className="text-white" strokeWidth={4} />
                             </div>
-                            <span className="text-sm font-bold">Added to Tracker</span>
+                            <div className="flex flex-col">
+                                <span className="text-xs font-black uppercase tracking-widest text-emerald-400">Success</span>
+                                <span className="text-sm font-bold text-white/90">Added to your tracker</span>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -468,4 +449,3 @@
     </script>
 </body>
 </html>
-
